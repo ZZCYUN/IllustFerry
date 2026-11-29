@@ -40,6 +40,7 @@ object OkHttpProvider {
             .sslSocketFactory(proxySslFactory, PixivUnsafeTls.trustManager)
             .hostnameVerifier(PixivUnsafeTls.hostnameVerifier)
             .addInterceptor(ApiHeadersInterceptor)
+            .addInterceptor(ConnectRetryInterceptor)
             .build()
     }
 
@@ -52,6 +53,7 @@ object OkHttpProvider {
             .sslSocketFactory(proxySslFactory, PixivUnsafeTls.trustManager)
             .hostnameVerifier(PixivUnsafeTls.hostnameVerifier)
             .addInterceptor(ImageProxyInterceptor)
+            .addInterceptor(ConnectRetryInterceptor)
             .build()
     }
 
@@ -76,6 +78,7 @@ object OkHttpProvider {
             .proxy(apiProxy())
             .sslSocketFactory(proxySslFactory, PixivUnsafeTls.trustManager)
             .hostnameVerifier(PixivUnsafeTls.hostnameVerifier)
+            .addInterceptor(ConnectRetryInterceptor)
             .build()
     }
 
@@ -146,5 +149,48 @@ object OkHttpProvider {
         private fun okhttp3.Response.shouldRetryImage(): Boolean {
             return code == 403 || code == 404 || code == 429 || code >= 500
         }
+    }
+
+    /** CONNECT 未拿到 200 时的重试参数。 */
+    private const val CONNECT_MAX_RETRIES = 3
+    private const val CONNECT_RETRY_DELAY_MILLIS = 150L
+    private const val CONNECT_RETRY_ABORT_MILLIS = 8_000L
+
+    /**
+     * CONNECT 重试。
+     *
+     * 内置代理在 CONNECT 阶段没有返回 200 时，OkHttp 会以 IOException 抛出
+     * `Unexpected response code for CONNECT: <code>`。这一步发生在请求真正发出之前，
+     * 服务端还没有收到任何内容，所以原样重发是安全的（POST 同样成立）。
+     *
+     * 策略：最多再重试 [CONNECT_MAX_RETRIES] 次，每次间隔 [CONNECT_RETRY_DELAY_MILLIS]；
+     * 如果某一次自身就耗时超过 [CONNECT_RETRY_ABORT_MILLIS]，则不再继续叠加，
+     * 避免整体网络不可用时把一个请求拖到几十秒。
+     */
+    private object ConnectRetryInterceptor : okhttp3.Interceptor {
+        override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
+            val request = chain.request()
+            var retries = 0
+            while (true) {
+                val attemptStartedAt = System.nanoTime()
+                try {
+                    return chain.proceed(request)
+                } catch (throwable: java.io.IOException) {
+                    if (retries >= CONNECT_MAX_RETRIES || !throwable.isConnectStage()) throw throwable
+                    val elapsedMillis = (System.nanoTime() - attemptStartedAt) / 1_000_000L
+                    if (elapsedMillis > CONNECT_RETRY_ABORT_MILLIS) throw throwable
+                    retries += 1
+                    try {
+                        Thread.sleep(CONNECT_RETRY_DELAY_MILLIS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        throw throwable
+                    }
+                }
+            }
+        }
+
+        private fun java.io.IOException.isConnectStage(): Boolean =
+            message?.contains("for CONNECT", ignoreCase = true) == true
     }
 }
