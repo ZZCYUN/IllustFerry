@@ -1,5 +1,6 @@
 package JunZi.Pixiv.data.network
 
+import android.os.SystemClock
 import android.util.Log
 import java.io.IOException
 import java.io.InputStream
@@ -162,27 +163,52 @@ class LocalPixivProxy(
             rawTarget.copy(host = rewritten)
         } ?: rawTarget
 
+        if (shouldMitm(target.host, target.port)) {
+            // MITM 上游（ECH / 无 SNI 隧道）必须在回 200 之前就建好：
+            // ECH key 过期、IP 失效这类失败能老老实实回一个 502，而不是先 200 再在
+            // TLS 层被 RST —— 后者客户端只会看到「链接已重置」，既没法归因也没法重试。
+            val upstream = try {
+                openMitmUpstream(target.host, target.port)
+            } catch (throwable: Throwable) {
+                reportError("mitm upstream ${target.host}:${target.port}", throwable)
+                sendSimpleResponse(client, 502, "Bad Gateway")
+                return
+            }
+            var tunnelEstablished = false
+            try {
+                establishTunnel(client)
+                tunnelEstablished = true
+                reportState("mitm selected ${target.host}:${target.port}")
+                handleMitmTunnel(client, target, upstream, executor)
+            } catch (throwable: Throwable) {
+                reportError("handleConnect ${target.host}:${target.port}", throwable)
+                if (!tunnelEstablished) {
+                    sendSimpleResponse(client, 502, "Bad Gateway")
+                }
+            } finally {
+                closeAndForget(upstream)
+            }
+            return
+        }
+
         var tunnelEstablished = false
         try {
-            val clientOutput = client.getOutputStream()
-            clientOutput.write("HTTP/1.1 200 Connection Established\r\n\r\n".toByteArray(Charsets.US_ASCII))
-            clientOutput.flush()
+            establishTunnel(client)
             tunnelEstablished = true
-            reportState("connect established ${target.host}:${target.port}")
-
-            if (shouldMitm(target.host, target.port)) {
-                reportState("mitm selected ${target.host}:${target.port}")
-                handleMitmTunnel(client, target, executor)
-            } else {
-                reportState("transparent selected ${target.host}:${target.port}")
-                handleTransparentTunnel(client, target, executor)
-            }
+            reportState("transparent selected ${target.host}:${target.port}")
+            handleTransparentTunnel(client, target, executor)
         } catch (throwable: Throwable) {
             reportError("handleConnect ${target.host}:${target.port}", throwable)
             if (!tunnelEstablished) {
                 sendSimpleResponse(client, 502, "Bad Gateway")
             }
         }
+    }
+
+    private fun establishTunnel(client: Socket) {
+        val clientOutput = client.getOutputStream()
+        clientOutput.write("HTTP/1.1 200 Connection Established\r\n\r\n".toByteArray(Charsets.US_ASCII))
+        clientOutput.flush()
     }
 
     private fun handleTransparentTunnel(
@@ -213,9 +239,9 @@ class LocalPixivProxy(
     private fun handleMitmTunnel(
         client: Socket,
         target: Authority,
+        upstream: Socket,
         executor: ExecutorService,
     ) {
-        val upstream = openMitmUpstream(target.host, target.port)
         upstream.soTimeout = 0
         client.soTimeout = 0
         reportState("client tls handshake ${target.host}:${target.port}")
@@ -234,41 +260,125 @@ class LocalPixivProxy(
     }
 
     /**
-     * MITM 上游连接。
-     *
-     * TLS 全部下沉到 Go 隧道层（libillust_ech.so）完成，Java 侧拿到的是明文 HTTP 流：
+     * MITM 上游连接。TLS 全部下沉到 Go 隧道层（libillust_ech.so）完成，Java 侧拿到的是
+     * 明文 HTTP 流，按域名分两条路：
      *   - Cloudflare 前置域（app-api / oauth / accounts / source / www / pixivision）：
-     *     ECH 模式 —— 外层 SNI 用 cloudflare-ech.com 的 public_name，内层 SNI
-     *     才是真实域名，完整证书校验。pixiv 域名自己的 HTTPS RR 不发布 ech 参数，
-     *     config 统一来自 cloudflare-ech.com 的 HTTPS RR（见 PixivDnsUpdater）。
+     *     ECH 模式 —— 外层 SNI 用 cloudflare-ech.com 的 public_name，内层 SNI 才是真实
+     *     域名，完整证书校验。config 由 [EchConfigManager] 负责有效期（见 openEchUpstream）。
      *   - Tokyo 自有源站（public-api / *.pximg.net）：无 SNI 模式 —— 按解析到的 IP 直连
      *     并省略 ClientHello 的 SNI 扩展，握手后按证书 SAN 补主机名校验。
      *
-     * 候选 IP 逐个尝试（TCP+TLS 原子回退，沿用原有语义）。Go 库不可用时回退到旧的
-     * JVM 无 SNI 链路（仅对 Tokyo 域有效；CF 域没有 SNI 无法路由，会直接失败）。
+     * 候选 IP 逐个尝试（TCP+TLS 原子回退，沿用原有语义）。
      */
     private fun openMitmUpstream(host: String, port: Int): Socket {
         val candidates = mitmUpstreamCandidates(host)
-        val echConfig = PixivNetworkConfig.echConfig
         // 未单独列出但同为 *.pixiv.net / *.pixivision.net 的子域（embed.pixiv.net 等）
         // 也在 Cloudflare 后面，必须走 ECH；枚举外的 host 不能误判成 Tokyo 无 SNI。
         val isCloudflareFronted = PixivHost.from(host)?.isCloudflareFronted
             ?: (host.endsWith(".pixiv.net") || host.endsWith(".pixivision.net"))
-        val useEch = echConfig != null && isCloudflareFronted
+        return if (isCloudflareFronted) {
+            openEchUpstream(host, port, candidates)
+        } else {
+            openNoSniUpstream(host, port, candidates)
+        }
+    }
+
+    /**
+     * Cloudflare 前置域：ECH 建链 + ECH key 过期/轮换自救。
+     *
+     * ECH config 过期时握手会在 TLS 层失败（服务端解不开内层 ClientHello，回 alert 或
+     * 直接断），而 Cloudflare 没有可用 SNI 就什么都路由不到 —— 旧实现到这里就是
+     * 「链接已重置」。现在按失败性质分流：
+     *   - TCP 拨号失败（dial timeout / refused）：换下一个候选 IP，不碰 config。
+     *   - TLS 层失败：让 [EchConfigManager] 强制重取一份 config，再整体重试一次。
+     * 两次都失败才抛给上层（[handleConnect] 回 502）。
+     */
+    private fun openEchUpstream(host: String, port: Int, candidates: List<String>): Socket {
         var lastFailure: Throwable? = null
-        for (candidate in candidates) {
-            if (EchTunnel.available) {
+        var config = EchConfigManager.acquireForRequest()
+        var attempt = 0
+        val deadline = SystemClock.elapsedRealtime() + MITM_UPSTREAM_BUDGET_MILLIS
+        while (attempt < MAX_ECH_ATTEMPTS) {
+            attempt += 1
+            val activeConfig = config
+            if (activeConfig.isNullOrBlank()) {
+                // 一份 config 都没有：Cloudflare 前置域走无 SNI 注定失败（还会白等 20s），
+                // 直接给出明确原因，别伪装成网络重置。
+                val failure = IOException(
+                    "ECH config unavailable for $host (${EchConfigManager.describe()})",
+                )
+                lastFailure = failure
+                reportError("upstream tunnel ech $host", failure)
+                break
+            }
+            val generation = EchConfigManager.generation()
+            var tlsLevelFailure = false
+            for (candidate in candidates) {
+                if (!running.get()) break
+                // 候选之间看总预算：单个候选仍然给足握手时间，但别把一堆死 IP 串到几十秒。
+                if (SystemClock.elapsedRealtime() > deadline) {
+                    reportState("mitm upstream budget exhausted for $host")
+                    break
+                }
                 try {
-                    val mode = if (useEch) "ech" else "no-sni"
-                    reportState("upstream tunnel $mode $host via $candidate:$port")
-                    val handle = EchTunnel.open(candidate, host, if (useEch) echConfig!! else "", port)
+                    reportState("upstream tunnel ech $host via $candidate:$port (attempt $attempt)")
+                    val handle = EchTunnel.open(candidate, host, activeConfig, port)
                     if (handle > 0) {
-                        reportState("tunnel established $host via $candidate ($mode)")
+                        reportState("tunnel established $host via $candidate (ech)")
                         return TunnelSocket(handle, candidate)
                     }
-                    val detail = EchTunnel.lastError(handle)
-                    lastFailure = IOException("tunnel open $host via $candidate failed code=$handle detail=$detail")
-                    reportError("tunnel open $host", lastFailure as IOException)
+                    val failure = IOException(
+                        "tunnel open $host via $candidate failed code=$handle detail=${EchTunnel.lastError(handle)}",
+                    )
+                    lastFailure = failure
+                    reportError("tunnel open $host", failure)
+                    tlsLevelFailure = true
+                } catch (throwable: Throwable) {
+                    lastFailure = throwable
+                    reportError("tunnel open $host via $candidate", throwable)
+                    if (isTlsLevelFailure(throwable)) tlsLevelFailure = true
+                }
+            }
+            if (!tlsLevelFailure || attempt >= MAX_ECH_ATTEMPTS) break
+            // 握手失败优先怀疑「config 被轮换掉了」：换一份再试，别把过期 key 一直用下去。
+            val renewed = EchConfigManager.recoverAfterRejection(generation)
+            if (renewed.isNullOrBlank()) {
+                reportState("ech config not renewed for $host (${EchConfigManager.describe()})")
+                break
+            }
+            reportState("ech config renewed, retrying $host (attempt ${attempt + 1})")
+            config = renewed
+        }
+        throw IOException(
+            "All upstream candidates failed for $host (${candidates.joinToString()}, ech)",
+            lastFailure,
+        )
+    }
+
+    /**
+     * Tokyo 自有源站：无 SNI 直连。Go 库不可用时回退到旧的 JVM 无 SNI 链路。
+     */
+    private fun openNoSniUpstream(host: String, port: Int, candidates: List<String>): Socket {
+        var lastFailure: Throwable? = null
+        val deadline = SystemClock.elapsedRealtime() + MITM_UPSTREAM_BUDGET_MILLIS
+        for (candidate in candidates) {
+            if (SystemClock.elapsedRealtime() > deadline) {
+                reportState("mitm upstream budget exhausted for $host")
+                break
+            }
+            if (EchTunnel.available) {
+                try {
+                    reportState("upstream tunnel no-sni $host via $candidate:$port")
+                    val handle = EchTunnel.open(candidate, host, "", port)
+                    if (handle > 0) {
+                        reportState("tunnel established $host via $candidate (no-sni)")
+                        return TunnelSocket(handle, candidate)
+                    }
+                    val failure = IOException(
+                        "tunnel open $host via $candidate failed code=$handle detail=${EchTunnel.lastError(handle)}",
+                    )
+                    lastFailure = failure
+                    reportError("tunnel open $host", failure)
                     continue
                 } catch (throwable: Throwable) {
                     lastFailure = throwable
@@ -288,6 +398,22 @@ class LocalPixivProxy(
             "All upstream candidates failed for $host (${candidates.joinToString()})",
             lastFailure,
         )
+    }
+
+    /**
+     * 失败是否发生在 TLS 层（值得换 ECH config 重试）。
+     *
+     * `dial ...` 是 Go 拨号的 TCP 层错误（超时 / 拒绝），换 config 没用，只有换 IP 有用；
+     * 其余（alert、handshake、ECH rejected、EOF 等）都按「可能被拒」处理 —— 最坏情况是
+     * 多查一次 DoH，代价远小于把过期 key 继续用下去。
+     */
+    private fun isTlsLevelFailure(throwable: Throwable): Boolean {
+        val text = generateSequence(throwable) { current -> current.cause }
+            .mapNotNull { it.message }
+            .joinToString(" ")
+            .lowercase(Locale.US)
+        if (text.isBlank()) return true
+        return !text.contains("dial ")
     }
 
     /**
@@ -1254,6 +1380,18 @@ class LocalPixivProxy(
 
         const val BOUNCY_CASTLE_PROVIDER = "BC"
         const val TAG = "LocalPixivProxy"
+
+        /**
+         * ECH 建链最多尝试次数：第一次用当前 config，TLS 层失败后换一份新 config 再试一次。
+         * 再多就是拿同一个网络问题反复打 DoH 了。
+         */
+        const val MAX_ECH_ATTEMPTS = 2
+
+        /**
+         * MITM 上游（在回 200 之前建）的总时间预算。
+         * 单个候选仍然给足拨号 + 握手时间，这里只防「一串死 IP 叠起来」把 CONNECT 拖到几十秒。
+         */
+        const val MITM_UPSTREAM_BUDGET_MILLIS = 25_000L
 
         @Volatile
         var lastProxyError: String? = null

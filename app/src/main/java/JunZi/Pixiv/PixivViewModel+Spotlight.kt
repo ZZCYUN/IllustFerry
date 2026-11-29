@@ -69,7 +69,7 @@ internal fun PixivViewModel.loadMoreSpotlight() {
             current.copy(feeds = current.feeds + (category to feed.copy(isLoading = true)))
         }
         runCatching {
-            withNetworkRetry { repository.spotlightCategoryPage(feed.nextUrl!!) }
+            withNetworkRetry { repository.spotlightCategoryPage(feed.nextUrl) }
         }.onSuccess { page ->
             _spotlightState.update { current ->
                 val old = current.feeds[category] ?: SpotlightFeedState()

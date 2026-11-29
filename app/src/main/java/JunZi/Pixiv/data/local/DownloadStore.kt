@@ -131,6 +131,9 @@ class DownloadStore(private val appContext: Context) :
         preferences.edit().remove(LEGACY_KEY_DOWNLOADS).apply()
     }
 
+    // Gson 反序列化历史数据时会把 null 直接塞进非空字段，下面 status 的 elvis 是运行期兜底；
+    // 编译器只能按静态类型判断成「永远取左边」，所以这里显式关掉该告警。
+    @Suppress("USELESS_ELVIS")
     private fun DownloadItem.normalized(): DownloadItem {
         val cleanSavedUris = savedUris.orEmpty()
             .mapNotNull(::nonBlankStringOrNull)

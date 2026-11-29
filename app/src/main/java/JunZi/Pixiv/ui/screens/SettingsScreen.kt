@@ -785,7 +785,8 @@ private fun DohSettingsSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "Cloudflare 前置域名的 IP 与 ECH 配置都从这里解析；解析失败自动跳过换下一个",
+                text = "Cloudflare 前置域名的 IP 与 ECH 配置都从这里解析；解析失败自动跳过换下一个，" +
+                    "ECH 配置按 DNS TTL 到期自动换新，握手被拒时会重取一次",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

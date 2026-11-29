@@ -37,6 +37,7 @@ import JunZi.Pixiv.data.model.UploadNovelRequest
 import JunZi.Pixiv.data.model.UgoiraFrameImage
 import JunZi.Pixiv.data.model.UserPreview
 import JunZi.Pixiv.data.model.UserPreviewPage
+import JunZi.Pixiv.data.network.EchConfigManager
 import JunZi.Pixiv.data.network.OkHttpProvider
 import JunZi.Pixiv.data.network.PixivApiException
 import JunZi.Pixiv.data.network.PixivImageProxy
@@ -70,7 +71,13 @@ class PixivViewModel(application: Application) : AndroidViewModel(application) {
     internal val downloadStore = JunZi.Pixiv.data.local.DownloadStore(application)
     internal val connectivityManager = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     internal val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = updateVpnState()
+        override fun onAvailable(network: Network) {
+            updateVpnState()
+            // 换网（Wi-Fi <-> 蜂窝/VPN）后 ECH config 不一定还有效，顺手排一次到期检查；
+            // EchConfigManager 自己会判是否真需要重查、并做并发去重。
+            EchConfigManager.requestRefresh("network-available")
+        }
+
         override fun onLost(network: Network) = updateVpnState()
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) = updateVpnState()
     }
@@ -147,9 +154,10 @@ class PixivViewModel(application: Application) : AndroidViewModel(application) {
         PixivNetworkConfig.useHostIpRouting = useHostIpRouting
         PixivNetworkConfig.isVpnActive = isVpnActive()
         PixivNetworkConfig.replaceAll(store.readDynamicHostIps())
-        // DoH 端点选择与 ECH config 的持久化恢复（ECH 失效由 DohPreferences 的 TTL 控制）
+        // DoH 端点选择与 ECH config 的持久化恢复。ECH 的有效期/轮换由 EchConfigManager
+        // 自己接管（TTL 刷新 + 运行时定时刷新 + 握手失败自救），这里只是把它接起来。
         val dohPrefs = JunZi.Pixiv.data.network.DohPreferences(application)
-        PixivNetworkConfig.echConfig = dohPrefs.echConfig
+        EchConfigManager.install(application)
         val dohEndpoint = dohPrefs.selectedEndpoint
         PixivImageProxy.useRemoteProxy = useRemoteImageProxy
         OkHttpProvider.ensureApiProxyRunning()

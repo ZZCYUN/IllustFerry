@@ -83,6 +83,8 @@ internal fun PixivViewModel.updateDohEndpoint(value: String) {
     prefs.selectedEndpoint = value
     // 换端点后旧的 working endpoint 记录失效，让刷新流程重新探测。
     prefs.workingEndpoint = null
+    // 旧端点拿到的 ECH config 一并作废：新端点可能给出了另一份（轮换过的）配置。
+    JunZi.Pixiv.data.network.EchConfigManager.invalidate("doh-endpoint-changed")
     _settingsState.update { it.copy(dohEndpoint = value) }
     showMessage(
         if (value == JunZi.Pixiv.data.network.DohEndpoints.AUTO) {

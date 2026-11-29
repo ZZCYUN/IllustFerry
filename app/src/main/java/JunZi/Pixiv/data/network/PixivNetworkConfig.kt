@@ -12,14 +12,9 @@ object PixivNetworkConfig {
     @Volatile
     var useHostIpRouting: Boolean = true
 
-    /**
-     * cloudflare-ech.com 的 ECHConfigList（base64）。
-     * 所有 Cloudflare 前置的 pixiv 域共用这一份 config；null 表示尚未获取，
-     * CF 域上游会回退到无 SNI 直连（对 CF 无效，仅作为明显失败的信号暴露给上层）。
-     * 由 [PixivDnsUpdater] 刷新，[JunZi.Pixiv.data.network.DohPreferences] 持久化。
-     */
-    @Volatile
-    var echConfig: String? = null
+    // ECH config（cloudflare-ech.com 的 ECHConfigList）不放在这里：它有过期/轮换问题，
+    // 统一由 [EchConfigManager] 管理（TTL 刷新 + 定时刷新 + 握手失败自救），
+    // 调用方一律走 EchConfigManager.acquireForRequest()，不要再自己缓存一份。
 
     @Volatile
     var isVpnActive: Boolean = false
