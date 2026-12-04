@@ -1,281 +1,96 @@
 package JunZi.Pixiv.ui
 
-import JunZi.Pixiv.*
-
-import JunZi.Pixiv.AppScreen
-import JunZi.Pixiv.SeriesState
-import JunZi.Pixiv.NovelReaderState
-import JunZi.Pixiv.AuthorWorkTab
-import JunZi.Pixiv.AuthorState
-import JunZi.Pixiv.BookmarkFeed
-import JunZi.Pixiv.BookmarkKind
-import JunZi.Pixiv.CommentState
-import JunZi.Pixiv.DiscoverFeed
-import JunZi.Pixiv.DiscoverState
 import JunZi.Pixiv.DiagnosticsState
-import JunZi.Pixiv.DownloadItem
-import JunZi.Pixiv.DownloadStatus
-import JunZi.Pixiv.FeedState
-import JunZi.Pixiv.FollowUserFeed
-import JunZi.Pixiv.HomeFeed
-import JunZi.Pixiv.HistoryItem
-import JunZi.Pixiv.HistoryState
-import JunZi.Pixiv.MyState
-import JunZi.Pixiv.PixivViewModel
+import JunZi.Pixiv.HistoryLimitOption
+import JunZi.Pixiv.PreviewQuality
 import JunZi.Pixiv.PreviewSwipeMode
 import JunZi.Pixiv.PuxivCustomPalette
 import JunZi.Pixiv.PuxivThemeMode
 import JunZi.Pixiv.PuxivThemePalette
-import JunZi.Pixiv.SearchKind
+import JunZi.Pixiv.RelatedWorksLayout
 import JunZi.Pixiv.UgoiraSaveFormat
-import JunZi.Pixiv.UserPreviewFeedState
-import JunZi.Pixiv.data.model.AuthSession
-import JunZi.Pixiv.data.model.BookmarkRestrict
-import JunZi.Pixiv.data.model.BookmarkTag
-import JunZi.Pixiv.data.model.Illust
-import JunZi.Pixiv.data.model.IllustImagePage
-import JunZi.Pixiv.data.model.UserPreview
-import JunZi.Pixiv.ui.theme.PuxivTheme
+import JunZi.Pixiv.data.network.DohEndpoints
+import JunZi.Pixiv.model.OpenSourceLibraries
+import JunZi.Pixiv.model.OpenSourceLibrary
+import JunZi.Pixiv.model.UI_HEX_COLOR_PATTERN
+import JunZi.Pixiv.model.label
 import JunZi.Pixiv.ui.theme.puxivColorScheme
-import JunZi.Pixiv.data.model.HomeCategory
-import JunZi.Pixiv.data.model.NovelDetail
-import JunZi.Pixiv.data.model.RankingMode
-import JunZi.Pixiv.data.model.SearchSort
-import JunZi.Pixiv.data.model.SearchTarget
-import JunZi.Pixiv.data.model.TrendingTag
-import JunZi.Pixiv.data.model.UgoiraFrameImage
-import JunZi.Pixiv.data.network.LocalPixivProxy
-import JunZi.Pixiv.data.network.PixivNetworkConfig
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
-import android.net.Uri
-import android.net.http.SslError
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.util.LruCache
-import android.webkit.SslErrorHandler
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.view.accessibility.AccessibilityManager
-import android.widget.ImageView
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as lazyRowItems
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.RadioButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bumptech.glide.Glide
-import com.bumptech.glide.RequestManager
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.model.GlideUrl
-import com.bumptech.glide.load.resource.gif.GifDrawable
-import com.bumptech.glide.request.RequestOptions
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.target.CustomTarget
-import com.bumptech.glide.request.target.Target
-import com.bumptech.glide.request.transition.Transition
-import androidx.webkit.ProxyConfig
-import androidx.webkit.ProxyController
-import androidx.webkit.WebViewFeature
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.roundToInt
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.concurrent.Executor
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -296,7 +111,10 @@ internal fun SettingsScreen(
     useMaterialYou: Boolean,
     themePalette: PuxivThemePalette,
     customPalette: PuxivCustomPalette,
+    predictiveBackEnabled: Boolean,
+    reducedMotionEnabled: Boolean,
     contentPadding: PaddingValues,
+    onBack: () -> Unit,
     onRefreshDns: () -> Unit,
     onDiagnostics: () -> Unit,
     onHostIpRoutingEnabledChange: (Boolean) -> Unit,
@@ -307,6 +125,8 @@ internal fun SettingsScreen(
     onMaterialYouEnabledChange: (Boolean) -> Unit,
     onThemePaletteChange: (PuxivThemePalette) -> Unit,
     onCustomThemePaletteChange: (PuxivCustomPalette) -> Unit,
+    onPredictiveBackEnabledChange: (Boolean) -> Unit,
+    onReducedMotionEnabledChange: (Boolean) -> Unit,
     onImageProxyEnabledChange: (Boolean) -> Unit,
     onImageProxyInputChange: (String) -> Unit,
     onSaveImageProxy: () -> Unit,
@@ -323,11 +143,16 @@ internal fun SettingsScreen(
         modifier = Modifier.padding(contentPadding),
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
                 title = {
                     Column {
                         Text("设置")
                         Text(
-                            text = "外观、网络路由、图片代理与预览方式",
+                            text = "外观、返回预测、网络路由与预览方式",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.secondary,
                         )
@@ -337,417 +162,561 @@ internal fun SettingsScreen(
         },
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ThemeSettingsSection(
-                themeMode = themeMode,
-                useMaterialYou = useMaterialYou,
-                themePalette = themePalette,
-                customPalette = customPalette,
-                onThemeModeChange = onThemeModeChange,
-                onMaterialYouEnabledChange = onMaterialYouEnabledChange,
-                onThemePaletteChange = onThemePaletteChange,
-                onCustomThemePaletteChange = onCustomThemePaletteChange,
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            item(key = "theme") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ThemeSettingsSection(
+                        themeMode = themeMode,
+                        useMaterialYou = useMaterialYou,
+                        themePalette = themePalette,
+                        customPalette = customPalette,
+                        onThemeModeChange = onThemeModeChange,
+                        onMaterialYouEnabledChange = onMaterialYouEnabledChange,
+                        onThemePaletteChange = onThemePaletteChange,
+                        onCustomThemePaletteChange = onCustomThemePaletteChange,
+                    )
+                }
+            }
+
+            item(key = "motion-predictive-back") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    NavigationAndMotionSection(
+                        predictiveBackEnabled = predictiveBackEnabled,
+                        reducedMotionEnabled = reducedMotionEnabled,
+                        onPredictiveBackEnabledChange = onPredictiveBackEnabledChange,
+                        onReducedMotionEnabledChange = onReducedMotionEnabledChange,
+                    )
+                }
+            }
+
+            item(key = "network-and-diagnostics") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "网络与诊断",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = "启用 Host/IP 兼容路由",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = if (useHostIpRouting) {
+                                        "使用内置 Host IP 与 DNS 映射改善 pixiv 直连"
+                                    } else {
+                                        "跟随系统网络，适合 VPN 或全局代理环境"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = useHostIpRouting,
+                                onCheckedChange = onHostIpRoutingEnabledChange,
+                            )
+                        }
+                    }
+                    DohSettingsSection(
+                        current = dohEndpoint,
+                        onChanged = onDohEndpointChange,
+                    )
+                    if (useHostIpRouting) {
+                        DiagnosticsPanel(
+                            diagnostics = diagnostics,
+                            onRefreshDns = onRefreshDns,
+                            onDiagnostics = onDiagnostics,
+                        )
+                    }
+                }
+            }
+
+            item(key = "image-loading-header") {
+                Text(
+                    text = "图片加载",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            item(key = "image-proxy") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "启用 Host/IP 兼容路由",
+                            text = "远端图片代理",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = if (useHostIpRouting) {
-                                "使用内置 Host IP 与 DNS 映射改善 pixiv 直连"
+                            text = if (useRemoteImageProxy) {
+                                "使用代理获取图片，可能更快"
                             } else {
-                                "跟随系统网络，适合 VPN 或全局代理环境"
+                                "使用官方链接进行获取图片"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(
-                        checked = useHostIpRouting,
-                        onCheckedChange = onHostIpRoutingEnabledChange,
-                    )
-                }
-            }
-            DohSettingsSection(
-                current = dohEndpoint,
-                onChanged = onDohEndpointChange,
-            )
-            if (useHostIpRouting) {
-                Text(
-                    text = "网络诊断",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                DiagnosticsPanel(
-                    diagnostics = diagnostics,
-                    onRefreshDns = onRefreshDns,
-                    onDiagnostics = onDiagnostics,
-                )
-            }
-            Text(
-                text = "图片加载",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "远端图片代理",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = if (useRemoteImageProxy) {
-                            "使用代理获取图片，可能更快"
-                        } else {
-                            "使用官方链接进行获取图片"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = !useRemoteImageProxy,
-                            onClick = { onImageProxyEnabledChange(false) },
-                            label = { Text("关闭") },
-                        )
-                        FilterChip(
-                            selected = useRemoteImageProxy,
-                            onClick = { onImageProxyEnabledChange(true) },
-                            label = { Text("开启") },
-                        )
-                    }
-                    if (useRemoteImageProxy) {
-                        OutlinedTextField(
-                            value = imageProxyInput,
-                            onValueChange = onImageProxyInputChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("图片代理地址") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Uri,
-                                imeAction = ImeAction.Done,
-                            ),
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            FilledTonalButton(
-                                onClick = onSaveImageProxy,
-                                contentPadding = PaddingValues(horizontal = 12.dp),
-                            ) {
-                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("保存")
-                            }
-                            OutlinedButton(
-                                onClick = onResetImageProxy,
-                                contentPadding = PaddingValues(horizontal = 12.dp),
-                            ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("默认")
-                            }
-                        }
-                    }
-                }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "预览画质",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "非全屏模式按所选档位加载，点击全屏后加载原图。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        PreviewQuality.entries.forEach { option ->
                             FilterChip(
-                                selected = previewQuality == option,
-                                onClick = { onPreviewQualityChange(option) },
-                                label = { Text(option.label) },
+                                selected = !useRemoteImageProxy,
+                                onClick = { onImageProxyEnabledChange(false) },
+                                label = { Text("关闭") },
+                            )
+                            FilterChip(
+                                selected = useRemoteImageProxy,
+                                onClick = { onImageProxyEnabledChange(true) },
+                                label = { Text("开启") },
                             )
                         }
+                        if (useRemoteImageProxy) {
+                            OutlinedTextField(
+                                value = imageProxyInput,
+                                onValueChange = onImageProxyInputChange,
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("图片代理地址") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Uri,
+                                    imeAction = ImeAction.Done,
+                                ),
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onSaveImageProxy,
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                ) {
+                                    Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("保存")
+                                }
+                                OutlinedButton(
+                                    onClick = onResetImageProxy,
+                                    contentPadding = PaddingValues(horizontal = 12.dp),
+                                ) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("默认")
+                                }
+                            }
+                        }
                     }
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+
+            item(key = "preview-quality") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Text(
-                        text = "动图保存格式",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "WebP 体积更小质量更好，GIF 兼容性更广。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Column(
+                        modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilterChip(
-                            selected = ugoiraSaveFormat == UgoiraSaveFormat.WEBP,
-                            onClick = { onUgoiraSaveFormatChange(UgoiraSaveFormat.WEBP) },
-                            label = { Text("WebP") },
-                        )
-                        FilterChip(
-                            selected = ugoiraSaveFormat == UgoiraSaveFormat.GIF,
-                            onClick = { onUgoiraSaveFormatChange(UgoiraSaveFormat.GIF) },
-                            label = { Text("GIF") },
-                        )
-                    }
-                }
-            }
-            Text(
-                text = "内容过滤",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "下载动图时保留 zip",
+                            text = "预览画质",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "默认只保留动图文件。开启后会额外把原始 zip 存到 Downloads/IllustFerry。",
+                            text = "非全屏模式按所选档位加载，点击全屏后加载原图。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    }
-                    Switch(
-                        checked = saveUgoiraZip,
-                        onCheckedChange = onSaveUgoiraZipChange,
-                    )
-                }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "过滤标签",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "用半角逗号分隔，命中标签的作品会从列表里隐藏。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = filteredTagsInput,
-                        onValueChange = onFilteredTagsInputChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("例：AI生成,R-18,苦手标签") },
-                    )
-                    FilledTonalButton(
-                        onClick = onSaveFilteredTags,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                    ) {
-                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("保存过滤标签")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            PreviewQuality.entries.forEach { option ->
+                                FilterChip(
+                                    selected = previewQuality == option,
+                                    onClick = { onPreviewQualityChange(option) },
+                                    label = { Text(option.label) },
+                                )
+                            }
+                        }
                     }
                 }
             }
-            Text(
-                text = "数据存储",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+
+            item(key = "ugoira-format") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Text(
-                        text = "历史记录上限",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "超过上限时自动删除最旧的浏览历史。下载记录不设上限，元数据永不丢弃。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Column(
+                        modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        HistoryLimitOption.entries.forEach { option ->
+                        Text(
+                            text = "动图保存格式",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "WebP 体积更小质量更好，GIF 兼容性更广。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             FilterChip(
-                                selected = historyLimit == option.value,
-                                onClick = { onHistoryLimitChange(option.value) },
-                                label = { Text(option.label) },
+                                selected = ugoiraSaveFormat == UgoiraSaveFormat.WEBP,
+                                onClick = { onUgoiraSaveFormatChange(UgoiraSaveFormat.WEBP) },
+                                label = { Text("WebP") },
+                            )
+                            FilterChip(
+                                selected = ugoiraSaveFormat == UgoiraSaveFormat.GIF,
+                                onClick = { onUgoiraSaveFormatChange(UgoiraSaveFormat.GIF) },
+                                label = { Text("GIF") },
                             )
                         }
                     }
                 }
             }
-            Text(
-                text = "作品预览",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+
+            item(key = "content-filter-header") {
+                Text(
+                    text = "内容过滤",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            item(key = "save-ugoira-zip") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Text(
-                        text = "多图作品浏览方向",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "影响作品详情页和全屏预览。漫画建议上下连续滚动，插画组图建议左右滑动。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FilterChip(
-                            selected = previewSwipeMode == PreviewSwipeMode.Vertical,
-                            onClick = { onPreviewSwipeModeChange(PreviewSwipeMode.Vertical) },
-                            label = { Text("上下连续滚动") },
-                        )
-                        FilterChip(
-                            selected = previewSwipeMode == PreviewSwipeMode.Horizontal,
-                            onClick = { onPreviewSwipeModeChange(PreviewSwipeMode.Horizontal) },
-                            label = { Text("左右滑动") },
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "下载动图时保留 zip",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "默认只保留动图文件。开启后会额外把原始 zip 存到 Downloads/IllustFerry。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = saveUgoiraZip,
+                            onCheckedChange = onSaveUgoiraZipChange,
                         )
                     }
                 }
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+
+            item(key = "filtered-tags") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "过滤标签",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "用半角逗号分隔，命中标签的作品会从列表里隐藏。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedTextField(
+                            value = filteredTagsInput,
+                            onValueChange = onFilteredTagsInputChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("例：AI生成,R-18,苦手标签") },
+                        )
+                        FilledTonalButton(
+                            onClick = onSaveFilteredTags,
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) {
+                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("保存过滤标签")
+                        }
+                    }
+                }
+            }
+
+            item(key = "storage-header") {
+                Text(
+                    text = "数据存储",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            item(key = "history-limit") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "历史记录上限",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "超过上限时自动删除最旧的浏览历史。下载记录不设上限，元数据永不丢弃。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            HistoryLimitOption.entries.forEach { option ->
+                                FilterChip(
+                                    selected = historyLimit == option.value,
+                                    onClick = { onHistoryLimitChange(option.value) },
+                                    label = { Text(option.label) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "preview-header") {
+                Text(
+                    text = "作品预览",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            item(key = "preview-swipe-mode") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "多图作品浏览方向",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "影响作品详情页和全屏预览。漫画建议上下连续滚动，插画组图建议左右滑动。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = previewSwipeMode == PreviewSwipeMode.Vertical,
+                                onClick = { onPreviewSwipeModeChange(PreviewSwipeMode.Vertical) },
+                                label = { Text("上下连续滚动") },
+                            )
+                            FilterChip(
+                                selected = previewSwipeMode == PreviewSwipeMode.Horizontal,
+                                onClick = { onPreviewSwipeModeChange(PreviewSwipeMode.Horizontal) },
+                                label = { Text("左右滑动") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "related-works-layout") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "相关作品样式",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "相关作品在预览页的排布方式",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = relatedWorksLayout == RelatedWorksLayout.Horizontal,
+                                onClick = { onRelatedWorksLayoutChange(RelatedWorksLayout.Horizontal) },
+                                label = { Text("横向") },
+                            )
+                            FilterChip(
+                                selected = relatedWorksLayout == RelatedWorksLayout.Vertical,
+                                onClick = { onRelatedWorksLayoutChange(RelatedWorksLayout.Vertical) },
+                                label = { Text("竖向") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "experimental") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ExperimentalFeaturesSection(onOpenWebPixiv = onOpenWebPixiv)
+                }
+            }
+
+            item(key = "licenses") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OpenSourceLicenseSection()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationAndMotionSection(
+    predictiveBackEnabled: Boolean,
+    reducedMotionEnabled: Boolean,
+    onPredictiveBackEnabledChange: (Boolean) -> Unit,
+    onReducedMotionEnabledChange: (Boolean) -> Unit,
+) {
+    Text(
+        text = "导航与动效",
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "相关作品样式",
+                        text = "返回预测 (Predictive Back)",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "相关作品在预览页的排布方式",
+                        text = if (predictiveBackEnabled) {
+                            "边缘返回手势会实时缩放并透出上一级页面，取消时弹性回弹"
+                        } else {
+                            "使用标准返回过渡，不响应手势跟手缩放预览"
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(
-                            selected = relatedWorksLayout == RelatedWorksLayout.Horizontal,
-                            onClick = { onRelatedWorksLayoutChange(RelatedWorksLayout.Horizontal) },
-                            label = { Text("横向") },
-                        )
-                        FilterChip(
-                            selected = relatedWorksLayout == RelatedWorksLayout.Vertical,
-                            onClick = { onRelatedWorksLayoutChange(RelatedWorksLayout.Vertical) },
-                            label = { Text("竖向") },
-                        )
-                    }
                 }
+                Switch(
+                    checked = predictiveBackEnabled,
+                    onCheckedChange = onPredictiveBackEnabledChange,
+                )
             }
-            ExperimentalFeaturesSection(onOpenWebPixiv = onOpenWebPixiv)
-            OpenSourceLicenseSection()
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "减弱动效",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "缩短页面切换与微交互动画时长，适合偏好简洁响应或省电场景",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = reducedMotionEnabled,
+                    onCheckedChange = onReducedMotionEnabledChange,
+                )
+            }
         }
     }
 }
@@ -776,7 +745,7 @@ private fun DohSettingsSection(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = if (current == JunZi.Pixiv.data.network.DohEndpoints.AUTO) {
+                text = if (current == DohEndpoints.AUTO) {
                     "自动（按列表顺序探测，成功的写入本地）"
                 } else {
                     current.substringAfter("https://").trimEnd('/')
@@ -812,8 +781,7 @@ private fun DohEndpointPickerDialog(
     var customInput by rememberSaveable { mutableStateOf("") }
     var customError by rememberSaveable { mutableStateOf<String?>(null) }
     val customEndpoint = current.takeIf { url ->
-        url != JunZi.Pixiv.data.network.DohEndpoints.AUTO &&
-            JunZi.Pixiv.data.network.DohEndpoints.sourceOf(url) == null
+        url != DohEndpoints.AUTO && DohEndpoints.sourceOf(url) == null
     }
 
     AlertDialog(
@@ -828,13 +796,13 @@ private fun DohEndpointPickerDialog(
                 DohEndpointOption(
                     title = "自动（推荐）",
                     subtitle = "按列表顺序依次尝试，成功的端点会被记住",
-                    selected = current == JunZi.Pixiv.data.network.DohEndpoints.AUTO,
+                    selected = current == DohEndpoints.AUTO,
                     onClick = {
-                        onChanged(JunZi.Pixiv.data.network.DohEndpoints.AUTO)
+                        onChanged(DohEndpoints.AUTO)
                         onDismiss()
                     },
                 )
-                JunZi.Pixiv.data.network.DohEndpoints.ALL.forEach { endpoint ->
+                DohEndpoints.ALL.forEach { endpoint ->
                     DohEndpointOption(
                         title = endpoint.url.substringAfter("https://").trimEnd('/'),
                         subtitle = endpoint.source,
@@ -891,7 +859,7 @@ private fun DohEndpointPickerDialog(
                 TextButton(
                     onClick = {
                         val trimmed = customInput.trim()
-                        if (!JunZi.Pixiv.data.network.DohEndpoints.isValidCustom(trimmed)) {
+                        if (!DohEndpoints.isValidCustom(trimmed)) {
                             customError = "请输入以 https:// 开头的 DoH 端点"
                         } else {
                             onChanged(trimmed)

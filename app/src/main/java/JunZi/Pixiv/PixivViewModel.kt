@@ -147,6 +147,8 @@ class PixivViewModel(application: Application) : AndroidViewModel(application) {
         val useMaterialYou = store.readUseMaterialYou()
         val themePalette = store.readThemePalette()
         val customPalette = store.readCustomThemePalette()
+        val predictiveBackEnabled = store.readPredictiveBackEnabled()
+        val reducedMotionEnabled = store.readReducedMotionEnabled()
         val imageProxyOrigin = storedImageProxyOrigin
             ?.takeIf { PixivImageProxy.setProxyOrigin(it) }
             ?.let { PixivImageProxy.proxyOrigin }
@@ -185,6 +187,8 @@ class PixivViewModel(application: Application) : AndroidViewModel(application) {
                 themePalette = themePalette,
                 customPalette = customPalette,
                 previewQuality = previewQuality,
+                predictiveBackEnabled = predictiveBackEnabled,
+                reducedMotionEnabled = reducedMotionEnabled,
             )
         }
         _homeState.update {

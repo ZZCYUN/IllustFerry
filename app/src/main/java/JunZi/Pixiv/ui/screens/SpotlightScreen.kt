@@ -11,6 +11,7 @@ import JunZi.Pixiv.data.model.PixivCollection
 import JunZi.Pixiv.data.model.PixivisionArticle
 import JunZi.Pixiv.data.model.PixivisionBlock
 import JunZi.Pixiv.data.model.SpotlightArticle
+import JunZi.Pixiv.ui.image.PuxivCardImageSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

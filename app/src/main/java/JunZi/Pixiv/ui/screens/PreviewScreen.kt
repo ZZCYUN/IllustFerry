@@ -1,94 +1,46 @@
 package JunZi.Pixiv.ui
 
-import JunZi.Pixiv.*
-
-import JunZi.Pixiv.AppScreen
-import JunZi.Pixiv.SeriesState
-import JunZi.Pixiv.NovelReaderState
-import JunZi.Pixiv.AuthorWorkTab
-import JunZi.Pixiv.AuthorState
-import JunZi.Pixiv.BookmarkFeed
-import JunZi.Pixiv.BookmarkKind
-import JunZi.Pixiv.CommentState
-import JunZi.Pixiv.DiscoverFeed
-import JunZi.Pixiv.DiscoverState
-import JunZi.Pixiv.DiagnosticsState
-import JunZi.Pixiv.DownloadItem
-import JunZi.Pixiv.DownloadStatus
 import JunZi.Pixiv.FeedState
-import JunZi.Pixiv.FollowUserFeed
-import JunZi.Pixiv.HomeFeed
-import JunZi.Pixiv.HistoryItem
-import JunZi.Pixiv.HistoryState
-import JunZi.Pixiv.MyState
-import JunZi.Pixiv.PixivViewModel
+import JunZi.Pixiv.PreviewQuality
 import JunZi.Pixiv.PreviewSwipeMode
-import JunZi.Pixiv.PuxivCustomPalette
-import JunZi.Pixiv.PuxivThemeMode
-import JunZi.Pixiv.PuxivThemePalette
-import JunZi.Pixiv.SearchKind
-import JunZi.Pixiv.UgoiraSaveFormat
-import JunZi.Pixiv.UserPreviewFeedState
-import JunZi.Pixiv.data.model.AuthSession
+import JunZi.Pixiv.PreviewUiState
+import JunZi.Pixiv.RelatedWorksLayout
+import JunZi.Pixiv.SettingsUiState
+import JunZi.Pixiv.ShellUiState
 import JunZi.Pixiv.data.model.BookmarkRestrict
-import JunZi.Pixiv.data.model.BookmarkTag
 import JunZi.Pixiv.data.model.Illust
 import JunZi.Pixiv.data.model.IllustImagePage
-import JunZi.Pixiv.data.model.UserPreview
-import JunZi.Pixiv.ui.theme.PuxivTheme
-import JunZi.Pixiv.ui.theme.puxivColorScheme
-import JunZi.Pixiv.data.model.HomeCategory
-import JunZi.Pixiv.data.model.NovelDetail
-import JunZi.Pixiv.data.model.RankingMode
-import JunZi.Pixiv.data.model.SearchSort
-import JunZi.Pixiv.data.model.SearchTarget
-import JunZi.Pixiv.data.model.TrendingTag
 import JunZi.Pixiv.data.model.UgoiraFrameImage
-import JunZi.Pixiv.data.network.LocalPixivProxy
-import JunZi.Pixiv.data.network.PixivNetworkConfig
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
-import android.net.Uri
-import android.net.http.SslError
-import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.util.LruCache
-import android.webkit.SslErrorHandler
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.view.accessibility.AccessibilityManager
-import android.widget.ImageView
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.BorderStroke
+import JunZi.Pixiv.ui.image.PuxivFullScreenMaxScale
+import JunZi.Pixiv.ui.image.PuxivFullScreenTopBarHeight
+import JunZi.Pixiv.ui.image.PuxivPreviewImageSize
+import JunZi.Pixiv.ui.image.PuxivZoomReleaseEpsilon
+import JunZi.Pixiv.ui.image.PuxivZoomedPageTurnThresholdDp
+import JunZi.Pixiv.ui.motion.LocalPuxivMotionConfig
+import JunZi.Pixiv.ui.motion.PredictiveBackLayer
+import JunZi.Pixiv.ui.motion.PredictiveBackProgressState
+import JunZi.Pixiv.ui.motion.PuxivMotionTokens
+import JunZi.Pixiv.ui.motion.PuxivTransitions
+import JunZi.Pixiv.ui.motion.sanitizeBackProgress
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -97,180 +49,68 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items as lazyRowItems
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.NavigateBefore
 import androidx.compose.material.icons.automirrored.filled.NavigateNext
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.net.toUri
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bumptech.glide.Glide
-import com.bumptech.glide.RequestManager
-import com.bumptech.glide.load.DataSource
-import com.bumptech.glide.load.engine.GlideException
-import com.bumptech.glide.load.model.GlideUrl
-import com.bumptech.glide.load.resource.gif.GifDrawable
-import com.bumptech.glide.request.RequestOptions
-import com.bumptech.glide.request.RequestListener
-import com.bumptech.glide.request.target.CustomTarget
-import com.bumptech.glide.request.target.Target
-import com.bumptech.glide.request.transition.Transition
-import androidx.webkit.ProxyConfig
-import androidx.webkit.ProxyController
-import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.concurrent.Executor
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -325,7 +165,41 @@ internal fun PreviewScreen(
         val size = it.imageUrls.ifEmpty { listOfNotNull(it.previewUrl) }.size
         preview.selectedImageIndex.coerceIn(0, (size - 1).coerceAtLeast(0))
     } ?: 0
+    val motionConfig = LocalPuxivMotionConfig.current
+    val fullScreenBackReveal = remember { PredictiveBackProgressState() }
+    var suppressNextFullScreenExit by remember { mutableStateOf(false) }
+    LaunchedEffect(preview.isFullScreenPreview) {
+        if (!preview.isFullScreenPreview) {
+            suppressNextFullScreenExit = false
+        }
+    }
+
     Scaffold(
+        modifier = Modifier.graphicsLayer {
+            val reveal = if (preview.isFullScreenPreview &&
+                motionConfig.predictiveBackEnabled &&
+                !motionConfig.reducedMotionEnabled &&
+                fullScreenBackReveal.isActive
+            ) {
+                sanitizeBackProgress(fullScreenBackReveal.revealProgress, fallback = 0f)
+            } else {
+                0f
+            }
+            if (reveal > 0.002f) {
+                val minScale = PuxivMotionTokens.PredictiveUnderlyingMinScale
+                val scale = minScale + (1f - minScale) * reveal
+                scaleX = scale
+                scaleY = scale
+                val dir = if (fullScreenBackReveal.swipeEdge == androidx.activity.BackEventCompat.EDGE_LEFT) -1f else 1f
+                translationX = dir * size.width * PuxivMotionTokens.PredictiveUnderlyingParallaxFraction * (1f - reveal)
+                alpha = 0.78f + 0.22f * reveal
+            } else {
+                scaleX = 1f
+                scaleY = 1f
+                translationX = 0f
+                alpha = 1f
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -394,38 +268,41 @@ internal fun PreviewScreen(
                             }
                         },
                         footer = {
-                            IllustMeta(
-                                illust = illust,
-                                related = preview.related,
-                                bookmarkTags = bookmarkTags,
-                                selectedBookmark = preview.selectedBookmark,
-                                hideDownload = isLocalIllust(illust),
-                                showRelated = settings.relatedWorksLayout == RelatedWorksLayout.Horizontal,
-                                onBookmarkPublic = onBookmarkPublic,
-                                onBookmarkPrivate = onBookmarkPrivate,
-                                onAddBookmarkTags = onAddBookmarkTags,
-                                onToggleBookmarkTag = onToggleBookmarkTag,
-                                onDeleteBookmark = onDeleteBookmark,
-                                onDownload = onDownload,
-                                actionsEnabled = !shell.isBusy,
-                                onLoadRelated = onLoadRelated,
-                                onOpenPreview = onOpenPreview,
-                                onTagClick = onTagClick,
-                                onOpenAuthor = onOpenAuthor,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            CommentsPanel(
-                                comments = preview.comments,
-                                onInputChange = onCommentInputChange,
-                                onSend = onSendComment,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                            item(key = "meta", contentType = "meta") {
+                                IllustMeta(
+                                    illust = illust,
+                                    related = preview.related,
+                                    bookmarkTags = bookmarkTags,
+                                    selectedBookmark = preview.selectedBookmark,
+                                    hideDownload = isLocalIllust(illust),
+                                    showRelated = settings.relatedWorksLayout == RelatedWorksLayout.Horizontal,
+                                    onBookmarkPublic = onBookmarkPublic,
+                                    onBookmarkPrivate = onBookmarkPrivate,
+                                    onAddBookmarkTags = onAddBookmarkTags,
+                                    onToggleBookmarkTag = onToggleBookmarkTag,
+                                    onDeleteBookmark = onDeleteBookmark,
+                                    onDownload = onDownload,
+                                    actionsEnabled = !shell.isBusy,
+                                    onLoadRelated = onLoadRelated,
+                                    onOpenPreview = onOpenPreview,
+                                    onTagClick = onTagClick,
+                                    onOpenAuthor = onOpenAuthor,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            item(key = "comments", contentType = "comments") {
+                                CommentsPanel(
+                                    comments = preview.comments,
+                                    onInputChange = onCommentInputChange,
+                                    onSend = onSendComment,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                             if (settings.relatedWorksLayout == RelatedWorksLayout.Vertical) {
-                                RelatedWorksWaterfall(
+                                relatedWorksLazyItems(
                                     related = preview.related,
                                     onOpenPreview = onOpenPreview,
                                     onLoadMore = onLoadMoreRelated,
-                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         },
@@ -441,97 +318,164 @@ internal fun PreviewScreen(
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val dynamicHeight = (maxWidth / previewRatio.coerceIn(0.35f, 2.4f))
                             .coerceIn(maxHeight * 0.34f, maxHeight * 0.76f)
-                        val previewScrollState = rememberScrollState()
-                                        if (settings.relatedWorksLayout == RelatedWorksLayout.Vertical) {
-                            LaunchedEffect(previewScrollState.value, previewScrollState.maxValue, preview.related.nextUrl) {
-                                val max = previewScrollState.maxValue
-                                if (max > 0 && previewScrollState.value >= max - 400) {
-                                    if (preview.related.nextUrl != null && !preview.related.isLoading) {
-                                        onLoadMoreRelated()
-                                    }
+                        if (settings.relatedWorksLayout == RelatedWorksLayout.Vertical) {
+                            val gridState = rememberLazyStaggeredGridState()
+                            LaunchedEffect(gridState, preview.related.nextUrl, preview.related.isLoading) {
+                                snapshotFlow {
+                                    val info = gridState.layoutInfo
+                                    val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                                    lastVisible to info.totalItemsCount
                                 }
+                                    .distinctUntilChanged()
+                                    .collect { (lastVisible, total) ->
+                                        if (total > 0 && lastVisible >= total - 4 &&
+                                            preview.related.nextUrl != null && !preview.related.isLoading
+                                        ) {
+                                            onLoadMoreRelated()
+                                        }
+                                    }
                             }
-                        }
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(previewScrollState),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(dynamicHeight)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                            LazyVerticalStaggeredGrid(
+                                columns = StaggeredGridCells.Fixed(2),
+                                state = gridState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalItemSpacing = 8.dp,
                             ) {
-                                if (illust.isUgoira && preview.ugoiraFrames.isNotEmpty()) {
-                                    UgoiraPlayer(
-                                        frames = preview.ugoiraFrames,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                } else {
-                                    HorizontalImagePreview(
+                                item(
+                                    span = StaggeredGridItemSpan.FullLine,
+                                    key = "preview-hero",
+                                    contentType = "hero",
+                                ) {
+                                    PreviewHeroBox(
                                         illust = illust,
-                                        imageIndex = preview.selectedImageIndex,
-                                        animateImages = !preview.isFullScreenPreview,
-                                        quality = settings.previewQuality,
+                                        preview = preview,
+                                        settings = settings,
+                                        dynamicHeight = dynamicHeight,
                                         onSelectImage = onSelectImage,
                                         onOpenFullScreen = onOpenFullScreen,
-                                        onImageMeasured = { index, width, height ->
-                                            updateMeasuredRatio(index, width, height)
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
+                                        onImageMeasured = ::updateMeasuredRatio,
                                     )
                                 }
-
-                                if (preview.isPreviewLoading) {
-                                    if (illust.isUgoira) {
-                                        UgoiraLoadingProgress(
-                                            loaded = preview.ugoiraLoadedFrames,
-                                            total = preview.ugoiraTotalFrames,
-                                            stage = preview.ugoiraStage,
-                                            stageProgress = preview.ugoiraStageProgress,
-                                            modifier = Modifier.align(Alignment.Center),
+                                item(
+                                    span = StaggeredGridItemSpan.FullLine,
+                                    key = "meta",
+                                    contentType = "meta",
+                                ) {
+                                    IllustMeta(
+                                        illust = illust,
+                                        related = preview.related,
+                                        bookmarkTags = bookmarkTags,
+                                        selectedBookmark = preview.selectedBookmark,
+                                        hideDownload = isLocalIllust(illust),
+                                        showRelated = false,
+                                        onBookmarkPublic = onBookmarkPublic,
+                                        onBookmarkPrivate = onBookmarkPrivate,
+                                        onAddBookmarkTags = onAddBookmarkTags,
+                                        onToggleBookmarkTag = onToggleBookmarkTag,
+                                        onDeleteBookmark = onDeleteBookmark,
+                                        onDownload = onDownload,
+                                        actionsEnabled = !shell.isBusy,
+                                        onLoadRelated = onLoadRelated,
+                                        onOpenPreview = onOpenPreview,
+                                        onTagClick = onTagClick,
+                                        onOpenAuthor = onOpenAuthor,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                item(
+                                    span = StaggeredGridItemSpan.FullLine,
+                                    key = "comments",
+                                    contentType = "comments",
+                                ) {
+                                    CommentsPanel(
+                                        comments = preview.comments,
+                                        onInputChange = onCommentInputChange,
+                                        onSend = onSendComment,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                if (preview.related.items.isNotEmpty() || preview.related.isLoading) {
+                                    item(
+                                        span = StaggeredGridItemSpan.FullLine,
+                                        key = "related-header",
+                                        contentType = "header",
+                                    ) {
+                                        Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                            SectionHeader(
+                                                title = "相关作品",
+                                                count = preview.related.items.size,
+                                                isLoading = preview.related.isLoading,
+                                                onRefresh = onLoadMoreRelated,
+                                                showRefresh = false,
+                                            )
+                                        }
+                                    }
+                                    items(
+                                        items = preview.related.items,
+                                        key = { "related-${it.id}" },
+                                        contentType = { "illust-card" },
+                                    ) { item ->
+                                        IllustCard(
+                                            illust = item,
+                                            onClick = onOpenPreview,
+                                            modifier = Modifier
+                                                .padding(horizontal = 4.dp)
+                                                .animateItem(),
                                         )
-                                    } else {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.align(Alignment.Center),
-                                        )
+                                    }
+                                    if (preview.related.nextUrl != null || preview.related.isLoading) {
+                                        item(
+                                            span = StaggeredGridItemSpan.FullLine,
+                                            key = "related-footer",
+                                            contentType = "footer",
+                                        ) {
+                                            RelatedWorksFooter(isLoading = preview.related.isLoading)
+                                        }
                                     }
                                 }
                             }
-
-                            IllustMeta(
-                                illust = illust,
-                                related = preview.related,
-                                bookmarkTags = bookmarkTags,
-                                selectedBookmark = preview.selectedBookmark,
-                                hideDownload = isLocalIllust(illust),
-                                // 竖向样式下相关作品改由评论区下方的瀑布流承载
-                                showRelated = settings.relatedWorksLayout == RelatedWorksLayout.Horizontal,
-                                onBookmarkPublic = onBookmarkPublic,
-                                onBookmarkPrivate = onBookmarkPrivate,
-                                onAddBookmarkTags = onAddBookmarkTags,
-                                onToggleBookmarkTag = onToggleBookmarkTag,
-                                onDeleteBookmark = onDeleteBookmark,
-                                onDownload = onDownload,
-                                actionsEnabled = !shell.isBusy,
-                                onLoadRelated = onLoadRelated,
-                                onOpenPreview = onOpenPreview,
-                                onTagClick = onTagClick,
-                                onOpenAuthor = onOpenAuthor,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            CommentsPanel(
-                                comments = preview.comments,
-                                onInputChange = onCommentInputChange,
-                                onSend = onSendComment,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            if (settings.relatedWorksLayout == RelatedWorksLayout.Vertical) {
-                                RelatedWorksWaterfall(
+                        } else {
+                            val previewScrollState = rememberScrollState()
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(previewScrollState),
+                            ) {
+                                PreviewHeroBox(
+                                    illust = illust,
+                                    preview = preview,
+                                    settings = settings,
+                                    dynamicHeight = dynamicHeight,
+                                    onSelectImage = onSelectImage,
+                                    onOpenFullScreen = onOpenFullScreen,
+                                    onImageMeasured = ::updateMeasuredRatio,
+                                )
+                                IllustMeta(
+                                    illust = illust,
                                     related = preview.related,
+                                    bookmarkTags = bookmarkTags,
+                                    selectedBookmark = preview.selectedBookmark,
+                                    hideDownload = isLocalIllust(illust),
+                                    showRelated = true,
+                                    onBookmarkPublic = onBookmarkPublic,
+                                    onBookmarkPrivate = onBookmarkPrivate,
+                                    onAddBookmarkTags = onAddBookmarkTags,
+                                    onToggleBookmarkTag = onToggleBookmarkTag,
+                                    onDeleteBookmark = onDeleteBookmark,
+                                    onDownload = onDownload,
+                                    actionsEnabled = !shell.isBusy,
+                                    onLoadRelated = onLoadRelated,
                                     onOpenPreview = onOpenPreview,
-                                    onLoadMore = onLoadMoreRelated,
+                                    onTagClick = onTagClick,
+                                    onOpenAuthor = onOpenAuthor,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                CommentsPanel(
+                                    comments = preview.comments,
+                                    onInputChange = onCommentInputChange,
+                                    onSend = onSendComment,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }
@@ -542,16 +486,86 @@ internal fun PreviewScreen(
         }
     }
 
-    if (preview.isFullScreenPreview && illust != null && !illust.isUgoira) {
-        FullScreenPreview(
-            illust = illust,
-            imageIndex = fullScreenIndex,
-            swipeMode = settings.previewSwipeMode,
-            frames = preview.ugoiraFrames,
-            measuredRatios = measuredRatios,
-            onSelectImage = onSelectImage,
-            onClose = onCloseFullScreen,
-        )
+    AnimatedVisibility(
+        visible = preview.isFullScreenPreview && illust != null && !illust.isUgoira,
+        enter = PuxivTransitions.modalEnter(motionConfig),
+        exit = if (suppressNextFullScreenExit) {
+            androidx.compose.animation.ExitTransition.None
+        } else {
+            PuxivTransitions.modalExit(motionConfig)
+        },
+    ) {
+        if (illust != null) {
+            FullScreenPreview(
+                illust = illust,
+                imageIndex = fullScreenIndex,
+                swipeMode = settings.previewSwipeMode,
+                frames = preview.ugoiraFrames,
+                measuredRatios = measuredRatios,
+                onSelectImage = onSelectImage,
+                onClose = onCloseFullScreen,
+                onPredictiveClose = { fromPredictive ->
+                    if (fromPredictive) {
+                        suppressNextFullScreenExit = true
+                    }
+                    onCloseFullScreen()
+                    false
+                },
+                progressState = fullScreenBackReveal,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewHeroBox(
+    illust: Illust,
+    preview: PreviewUiState,
+    settings: SettingsUiState,
+    dynamicHeight: androidx.compose.ui.unit.Dp,
+    onSelectImage: (Int) -> Unit,
+    onOpenFullScreen: (Int) -> Unit,
+    onImageMeasured: (Int, Int, Int) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(dynamicHeight)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        if (illust.isUgoira && preview.ugoiraFrames.isNotEmpty()) {
+            UgoiraPlayer(
+                frames = preview.ugoiraFrames,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            HorizontalImagePreview(
+                illust = illust,
+                imageIndex = preview.selectedImageIndex,
+                animateImages = !preview.isFullScreenPreview,
+                quality = settings.previewQuality,
+                onSelectImage = onSelectImage,
+                onOpenFullScreen = onOpenFullScreen,
+                onImageMeasured = onImageMeasured,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
+        if (preview.isPreviewLoading) {
+            if (illust.isUgoira) {
+                UgoiraLoadingProgress(
+                    loaded = preview.ugoiraLoadedFrames,
+                    total = preview.ugoiraTotalFrames,
+                    stage = preview.ugoiraStage,
+                    stageProgress = preview.ugoiraStageProgress,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            } else {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+        }
     }
 }
 
@@ -627,77 +641,82 @@ internal fun HorizontalImagePreview(
     }
 }
 
-/** 相关作品竖向瀑布流：两列按预估高度交替投放，触底由外层滚动监听触发加载。 */
-@Composable
-internal fun RelatedWorksWaterfall(
+/** 相关作品竖向瀑布流（LazyColumn 虚拟化两列行，避免一次性组合全部卡片）。 */
+private fun LazyListScope.relatedWorksLazyItems(
     related: FeedState,
     onOpenPreview: (Illust) -> Unit,
     onLoadMore: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     if (related.items.isEmpty() && !related.isLoading) return
 
-    val columns = remember(related.items) {
-        val left = mutableListOf<Illust>()
-        val right = mutableListOf<Illust>()
-        var leftHeight = 0f
-        var rightHeight = 0f
-        related.items.forEach { item ->
-            val h = 1f / item.aspectRatio.coerceIn(0.35f, 2.4f)
-            if (leftHeight <= rightHeight) {
-                left += item
-                leftHeight += h
-            } else {
-                right += item
-                rightHeight += h
-            }
+    item(key = "related-header", contentType = "header") {
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            SectionHeader(
+                title = "相关作品",
+                count = related.items.size,
+                isLoading = related.isLoading,
+                onRefresh = onLoadMore,
+                showRefresh = false,
+            )
         }
-        left to right
     }
 
-    Column(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        SectionHeader(
-            title = "相关作品",
-            count = related.items.size,
-            isLoading = related.isLoading,
-            onRefresh = onLoadMore,
-            showRefresh = false,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(columns.first, columns.second).forEach { columnItems ->
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    columnItems.forEach { item ->
-                        IllustCard(
-                            illust = item,
-                            onClick = onOpenPreview,
-                        )
-                    }
-                }
+    val rows = related.items.chunked(2)
+    lazyItems(
+        items = rows,
+        key = { pair -> "related-row-${pair.first().id}" },
+        contentType = { "related-row" },
+    ) { pair ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            IllustCard(
+                illust = pair[0],
+                onClick = onOpenPreview,
+                modifier = Modifier
+                    .weight(1f)
+                    .animateItem(),
+            )
+            if (pair.size > 1) {
+                IllustCard(
+                    illust = pair[1],
+                    onClick = onOpenPreview,
+                    modifier = Modifier
+                        .weight(1f)
+                        .animateItem(),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
             }
         }
-        if (related.nextUrl != null || related.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (related.isLoading) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(
-                        text = "加载更多…",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+    }
+
+    if (related.nextUrl != null || related.isLoading) {
+        item(key = "related-footer", contentType = "footer") {
+            RelatedWorksFooter(isLoading = related.isLoading)
+        }
+    }
+}
+
+@Composable
+private fun RelatedWorksFooter(isLoading: Boolean) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else {
+            Text(
+                text = "加载更多…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -715,60 +734,56 @@ internal fun VerticalComicPreview(
     onImageMeasured: (Int, Int, Int) -> Unit,
     /** 滚动接近底部时回调，用于相关作品瀑布流自动加载下一页。 */
     onReachBottom: () -> Unit = {},
-    footer: @Composable () -> Unit,
+    footer: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val urls = illust.previewUrls(quality)
-    val scrollState = rememberScrollState()
+    val listState = rememberLazyListState()
     val currentOnReachBottom by rememberUpdatedState(onReachBottom)
-    LaunchedEffect(scrollState.value, scrollState.maxValue) {
-        val max = scrollState.maxValue
-        if (max > 0 && scrollState.value >= max - 400) currentOnReachBottom()
-    }
-    var containerWidthPx by remember(illust.id) { mutableIntStateOf(1) }
     var lastSelectedFromScroll by remember(illust.id) {
         mutableIntStateOf(selectedIndex.coerceIn(0, (urls.size - 1).coerceAtLeast(0)))
     }
 
-    fun pageHeightPx(index: Int): Int {
-        val ratio = measuredRatios[index] ?: pages.getOrNull(index)?.aspectRatio ?: illust.aspectRatio
-        return (containerWidthPx / ratio.coerceIn(0.18f, 4.5f)).roundToInt().coerceAtLeast(1)
-    }
-
-    LaunchedEffect(selectedIndex, urls.size) {
-        if (urls.isNotEmpty() && selectedIndex in urls.indices && selectedIndex != lastSelectedFromScroll) {
-            val targetOffset = urls.indices
-                .take(selectedIndex)
-                .sumOf(::pageHeightPx)
-            scrollState.animateScrollTo(targetOffset)
+    LaunchedEffect(listState, urls.size) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            lastVisible to info.totalItemsCount
         }
-    }
-    LaunchedEffect(scrollState, urls.size, measuredRatios) {
-        snapshotFlow { scrollState.value }
             .distinctUntilChanged()
-            .collect { offset ->
-                if (urls.isNotEmpty()) {
-                    var accumulated = 0
-                    val index = urls.indices.firstOrNull { page ->
-                        val next = accumulated + pageHeightPx(page)
-                        val isCurrent = offset < next
-                        accumulated = next
-                        isCurrent
-                    } ?: urls.lastIndex
-                    val safeIndex = index.coerceIn(urls.indices)
-                    lastSelectedFromScroll = safeIndex
-                    onSelectImage(safeIndex)
+            .collect { (lastVisible, total) ->
+                if (total > 0 && lastVisible >= total - 3) {
+                    currentOnReachBottom()
                 }
             }
     }
 
-    Column(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.background)
-            .onSizeChanged { containerWidthPx = it.width.coerceAtLeast(1) }
-            .verticalScroll(scrollState),
+    LaunchedEffect(selectedIndex, urls.size) {
+        if (urls.isNotEmpty() && selectedIndex in urls.indices && selectedIndex != lastSelectedFromScroll) {
+            listState.animateScrollToItem(selectedIndex)
+        }
+    }
+
+    LaunchedEffect(listState, urls.size) {
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { firstIndex ->
+                if (urls.isNotEmpty() && firstIndex in urls.indices) {
+                    lastSelectedFromScroll = firstIndex
+                    onSelectImage(firstIndex)
+                }
+            }
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
     ) {
-        urls.forEachIndexed { index, url ->
+        itemsIndexed(
+            items = urls,
+            key = { index, _ -> "comic-${illust.id}-$index" },
+            contentType = { _, _ -> "comic-page" },
+        ) { index, url ->
             val ratio = measuredRatios[index] ?: pages.getOrNull(index)?.aspectRatio ?: illust.aspectRatio
             GlideImage(
                 url = url,
@@ -807,12 +822,15 @@ internal fun UgoiraPlayer(
     }
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        Image(
-            bitmap = frames[index.coerceIn(frames.indices)].bitmap.asImageBitmap(),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit,
-        )
+        val frameBitmap = frames[index.coerceIn(frames.indices)].bitmap
+        if (!frameBitmap.isRecycled) {
+            Image(
+                bitmap = frameBitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+            )
+        }
     }
 }
 
@@ -826,6 +844,11 @@ internal fun FullScreenPreview(
     measuredRatios: Map<Int, Float>,
     onSelectImage: (Int) -> Unit,
     onClose: () -> Unit,
+    onPredictiveClose: suspend (fromPredictiveGesture: Boolean) -> Boolean = {
+        onClose()
+        false
+    },
+    progressState: PredictiveBackProgressState? = null,
 ) {
     val urls = illust.imageUrls.ifEmpty { listOfNotNull(illust.previewUrl) }
     val safeIndex = imageIndex.coerceIn(0, (urls.size - 1).coerceAtLeast(0))
@@ -845,11 +868,19 @@ internal fun FullScreenPreview(
             }
     }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = Color.Black,
-        contentColor = Color.White,
+    PredictiveBackLayer(
+        enabled = true,
+        onCommitBack = onPredictiveClose,
+        allowUnderlyingDuringGesture = false,
+        transparentBackdropDuringGesture = true,
+        progressState = progressState,
+        underlayContent = {},
     ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Black,
+            contentColor = Color.White,
+        ) {
         Box(Modifier.fillMaxSize()) {
             if (illust.isUgoira && frames.isNotEmpty()) {
                 UgoiraPlayer(
@@ -921,6 +952,7 @@ internal fun FullScreenPreview(
                 )
             }
         }
+    }
     }
 }
 

@@ -234,6 +234,22 @@ class TokenStore(context: Context) {
         preferences.edit { putString(KEY_CUSTOM_THEME_PALETTE, gson.toJson(palette.normalizedCustomPalette())) }
     }
 
+    fun readPredictiveBackEnabled(): Boolean {
+        return preferences.getBoolean(KEY_PREDICTIVE_BACK_ENABLED, true)
+    }
+
+    fun savePredictiveBackEnabled(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_PREDICTIVE_BACK_ENABLED, enabled) }
+    }
+
+    fun readReducedMotionEnabled(): Boolean {
+        return preferences.getBoolean(KEY_REDUCED_MOTION_ENABLED, false)
+    }
+
+    fun saveReducedMotionEnabled(enabled: Boolean) {
+        preferences.edit { putBoolean(KEY_REDUCED_MOTION_ENABLED, enabled) }
+    }
+
     private fun String.trimBearer(): String {
         return trim().removePrefix("Bearer ").trim()
     }
@@ -263,6 +279,8 @@ class TokenStore(context: Context) {
         const val KEY_USE_MATERIAL_YOU = "use_material_you"
         const val KEY_THEME_PALETTE = "theme_palette"
         const val KEY_CUSTOM_THEME_PALETTE = "custom_theme_palette"
+        const val KEY_PREDICTIVE_BACK_ENABLED = "predictive_back_enabled"
+        const val KEY_REDUCED_MOTION_ENABLED = "reduced_motion_enabled"
         val HOST_IPS_TYPE = object : TypeToken<Map<String, List<String>?>>() {}.type
     }
 }

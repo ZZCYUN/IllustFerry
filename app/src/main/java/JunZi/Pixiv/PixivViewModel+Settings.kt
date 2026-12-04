@@ -23,6 +23,16 @@ internal fun PixivViewModel.updateRelatedWorksLayout(layout: RelatedWorksLayout)
         }
     )
 }
+internal fun PixivViewModel.updatePredictiveBackEnabled(enabled: Boolean) {
+    store.savePredictiveBackEnabled(enabled)
+    _settingsState.update { it.copy(predictiveBackEnabled = enabled) }
+    showMessage(if (enabled) "已开启返回预测动效" else "已关闭返回预测手势预览")
+}
+internal fun PixivViewModel.updateReducedMotionEnabled(enabled: Boolean) {
+    store.saveReducedMotionEnabled(enabled)
+    _settingsState.update { it.copy(reducedMotionEnabled = enabled) }
+    showMessage(if (enabled) "已开启减弱动效" else "已恢复完整导航动效")
+}
 internal fun PixivViewModel.updateThemeMode(mode: PuxivThemeMode) {
     store.saveThemeMode(mode)
     _settingsState.update { it.copy(themeMode = mode) }

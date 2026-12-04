@@ -599,5 +599,21 @@ data class SettingsUiState(
     val previewQuality: PreviewQuality = PreviewQuality.Medium,
     /** DoH 端点选择：JunZi.Pixiv.data.network.DohEndpoints.AUTO 或具体 URL。 */
     val dohEndpoint: String = JunZi.Pixiv.data.network.DohEndpoints.AUTO,
+    /** 启用 Android 14+ 返回预测手势动效（关闭则回退至柔和淡出过渡）。 */
+    val predictiveBackEnabled: Boolean = true,
+    /** 减弱非必要动画与位移缩放，优先使用轻量淡入淡出。 */
+    val reducedMotionEnabled: Boolean = false,
 )
+
+/** 非破坏性读取当前返回栈下一层目标，供返回预测手势实时渲染底层真实内容。 */
+internal sealed interface BackTargetPreview {
+    data class MainTab(val screen: AppScreen) : BackTargetPreview
+    data class Screen(
+        val screen: AppScreen,
+        val preview: PreviewSnapshot? = null,
+        val author: AuthorState? = null,
+        val series: SeriesState? = null,
+    ) : BackTargetPreview
+    data class PreviewSnapshotTarget(val snapshot: PreviewSnapshot) : BackTargetPreview
+}
 

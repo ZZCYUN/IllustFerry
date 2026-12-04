@@ -13,8 +13,8 @@ android {
         applicationId = "JunZi.Pixiv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.3.2"
+        versionCode = 22
+        versionName = "1.3.3"
     }
 
     splits {
